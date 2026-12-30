@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LinguaLearn - Basic Duolingo Style</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap');
+    body { font-family: 'Nunito', sans-serif; }
+    .lesson-node {
+      transition: all 0.2s ease;
+    }
+    .lesson-node:hover:not(.locked) {
+      transform: scale(1.08);
+    }
+    .heart {
+      animation: pulse 1.5s infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.15); }
+    }
+  </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+
+  <!-- Header -->
+  <header class="bg-white shadow-sm sticky top-0 z-50">
+    <div class="max-w-4xl mx-auto px-4 py-3 flex items-center justify-between">
+      <div class="flex items-center gap-2">
+        <div class="w-10 h-10 bg-green-500 rounded-full flex items-center justify-center text-white font-bold text-xl">L</div>
+        <span class="text-2xl font-extrabold text-green-600">LinguaLearn</span>
+      </div>
+      
+      <div class="flex items-center gap-6 text-sm font-bold">
+        <div class="flex items-center gap-1 text-orange-500">
+          <span>🔥</span>
+          <span id="streak">0</span>
+        </div>
+        <div class="flex items-center gap-1 text-yellow-500">
+          <span>⚡</span>
+          <span id="xp">0</span> XP
+        </div>
+        <div class="flex items-center gap-1 text-red-500">
+          <span class="heart">❤️</span>
+          <span id="hearts">5</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="max-w-4xl mx-auto px-4 py-8">
+
+    <!-- Language Selection Screen -->
+    <div id="language-screen" class="text-center">
+      <h1 class="text-4xl font-extrabold text-gray-800 mb-2">What language do you want to learn?</h1>
+      <p class="text-gray-500 mb-10">Choose a language to start your journey</p>
+      
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-6 max-w-2xl mx-auto">
+        <button onclick="selectLanguage('spanish')" class="bg-white border-2 border-gray-200 hover:border-green-500 rounded-2xl p-6 shadow-sm hover:shadow-md transition flex items-center gap-4">
+          <span class="text-5xl">🇪🇸</span>
+          <div class="text-left">
+            <div class="font-bold text-xl">Spanish</div>
+            <div class="text-gray-500 text-sm">Español</div>
+          </div>
+        </button>
+        
+        <button onclick="selectLanguage('french')" class="bg-white border-2 border-gray-200 hover:border-green-500 rounded-2xl p-6 shadow-sm hover:shadow-md transition flex items-center gap-4">
+          <span class="text-5xl">🇫🇷</span>
+          <div class="text-left">
+            <div class="font-bold text-xl">French</div>
+            <div class="text-gray-500 text-sm">Français</div>
+          </div>
+        </button>
+      </div>
+    </div>
+
+    <!-- Course Path Screen -->
+    <div id="course-screen" class="hidden">
+      <div class="flex items-center justify-between mb-8">
+        <button onclick="showLanguageScreen()" class="text-gray-500 hover:text-gray-700 font-bold">← Change language</button>
+        <h2 class="text-2xl font-extrabold text-gray-800" id="course-title">Spanish</h2>
+        <div></div>
+      </div>
+
+      <!-- Progress bar -->
+      <div class="mb-10">
+        <div class="flex justify-between text-sm font-bold text-gray-600 mb-1">
+          <span>Progress</span>
+          <span id="progress-text">0%</span>
+        </div>
+        <div class="w-full bg-gray-200 rounded-full h-4">
+          <div id="progress-bar" class="bg-green-500 h-4 rounded-full transition-all duration-500" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <!-- Lesson Path -->
+      <div class="relative max-w-md mx-auto">
+        <!-- Vertical line -->
+        <div class="absolute left-1/2 top-0 bottom-0 w-1 bg-gray-200 -translate-x-1/2"></div>
+        
+        <div id="lesson-path" class="space-y-12 relative">
+          <!-- Lessons will be injected here -->
+        </div>
+      </div>
+    </div>
+
+    <!-- Lesson / Exercise Screen -->
+    <div id="lesson-screen" class="hidden max-w-xl mx-auto">
+      <div class="flex items-center justify-between mb-6">
+        <button onclick="exitLesson()" class="text-gray-500 hover:text-gray-700 font-bold text-2xl">×</button>
+        <div class="flex-1 mx-4">
+          <div class="w-full bg-gray-200 rounded-full h-3">
+            <div id="lesson-progress" class="bg-green-500 h-3 rounded-full transition-all" style="width: 0%"></div>
+          </div>
+        </div>
+        <div class="text-red-500 font-bold flex items-center gap-1">
+          <span>❤️</span>
+          <span id="lesson-hearts">5</span>
+        </div>
+      </div>
+
+      <div id="question-area" class="bg-white rounded-2xl shadow-lg p-8 mb-6 min-h-[280px] flex flex-col justify-center">
+        <!-- Question content -->
+      </div>
+
+      <div id="options-area" class="space-y-3 mb-6">
+        <!-- Options -->
+      </div>
+
+      <button id="check-btn" onclick="checkAnswer()" class="w-full bg-green-500 hover:bg-green-600 text-white font-bold py-4 rounded-2xl text-lg shadow-md transition disabled:opacity-50 disabled:cursor-not-allowed" disabled>
+        CHECK
+      </button>
+    </div>
+
+    <!-- Result Modal -->
+    <div id="result-modal" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+      <div class="bg-white rounded-3xl p-8 max-w-sm w-full mx-4 text-center shadow-2xl">
+        <div id="result-icon" class="text-6xl mb-4"></div>
+        <h3 id="result-title" class="text-2xl font-extrabold mb-2"></h3>
+        <p id="result-message" class="text-gray-600 mb-6"></p>
+        <button onclick="nextQuestion()" class="w-full bg-green-500 hover:bg-green-600 text-white font-bold py-3 rounded-2xl">
+          CONTINUE
+        </button>
+      </div>
+    </div>
+
+  </main>
+
+  <script>
+    // ========== DATA ==========
+    const courses = {
+      spanish: {
+        name: "Spanish",
+        flag: "🇪🇸",
+        lessons: [
+          {
+            id: 1,
+            title: "Basics 1",
+            icon: "👋",
+            questions: [
+              { type: "mc", prompt: "How do you say 'Hello'?", options: ["Hola", "Adiós", "Gracias", "Por favor"], answer: "Hola" },
+              { type: "mc", prompt: "What does 'Gracias' mean?", options: ["Please", "Thank you", "Sorry", "Yes"], answer: "Thank you" },
+              { type: "mc", prompt: "How do you say 'Good morning'?", options: ["Buenos días", "Buenas noches", "Buenas tardes", "Hola"], answer: "Buenos días" },
+              { type: "mc", prompt: "Translate: 'Yes'", options: ["No", "Sí", "Tal vez", "Nunca"], answer: "Sí" },
+              { type: "mc", prompt: "How do you say 'Please'?", options: ["Por favor", "De nada", "Lo siento", "Perdón"], answer: "Por favor" }
+            ]
+          },
+          {
+            id: 2,
+            title: "Basics 2",
+            icon: "🍎",
+            questions: [
+              { type: "mc", prompt: "How do you say 'Apple'?", options: ["Manzana", "Naranja", "Plátano", "Uva"], answer: "Manzana" },
+              { type: "mc", prompt: "What does 'Agua' mean?", options: ["Milk", "Water", "Juice", "Coffee"], answer: "Water" },
+              { type: "mc", prompt: "How do you say 'Bread'?", options: ["Queso", "Pan", "Carne", "Arroz"], answer: "Pan" },
+              { type: "mc", prompt: "Translate: 'I eat'", options: ["Yo bebo", "Yo como", "Yo corro", "Yo duermo"], answer: "Yo como" },
+              { type: "mc", prompt: "How do you say 'Milk'?", options: ["Leche", "Agua", "Té", "Vino"], answer: "Leche" }
+            ]
+          },
+          {
+            id: 3,
+            title: "Phrases",
+            icon: "💬",
+            questions: [
+              { type: "mc", prompt: "How do you say 'How are you?'?", options: ["¿Cómo estás?", "¿Qué tal?", "¿Dónde estás?", "¿Quién eres?"], answer: "¿Cómo estás?" },
+              { type: "mc", prompt: "What does 'Me llamo...' mean?", options: ["I live in...", "My name is...", "I like...", "I am from..."], answer: "My name is..." },
+              { type: "mc", prompt: "How do you say 'Nice to meet you'?", options: ["Mucho gusto", "De nada", "Lo siento", "Por favor"], answer: "Mucho gusto" },
+              { type: "mc", prompt: "Translate: 'See you later'", options: ["Hasta luego", "Buenos días", "Adiós", "Hola"], answer: "Hasta luego" },
+              { type: "mc", prompt: "How do you say 'I don't understand'?", options: ["No entiendo", "No sé", "No quiero", "No hablo"], answer: "No entiendo" }
+            ]
+          }
+        ]
+      },
+      french: {
+        name: "French",
+        flag: "🇫🇷",
+        lessons: [
+          {
+            id: 1,
+            title: "Basics 1",
+            icon: "👋",
+            questions: [
+              { type: "mc", prompt: "How do you say 'Hello'?", options: ["Bonjour", "Au revoir", "Merci", "S'il vous plaît"], answer: "Bonjour" },
+              { type: "mc", prompt: "What does 'Merci' mean?", options: ["Please", "Thank you", "Sorry", "Yes"], answer: "Thank you" },
+              { type: "mc", prompt: "How do you say 'Good evening'?", options: ["Bonsoir", "Bonne nuit", "Bonjour", "Salut"], answer: "Bonsoir" },
+              { type: "mc", prompt: "Translate: 'Yes'", options: ["Non", "Oui", "Peut-être", "Jamais"], answer: "Oui" },
+              { type: "mc", prompt: "How do you say 'Please'?", options: ["S'il vous plaît", "De rien", "Pardon", "Excusez-moi"], answer: "S'il vous plaît" }
+            ]
+          },
+          {
+            id: 2,
+            title: "Basics 2",
+            icon: "🍎",
+            questions: [
+              { type: "mc", prompt: "How do you say 'Apple'?", options: ["Pomme", "Orange", "Banane", "Raisin"], answer: "Pomme" },
+              { type: "mc", prompt: "What does 'Eau' mean?", options: ["Milk", "Water", "Juice", "Coffee"], answer: "Water" },
+              { type: "mc", prompt: "How do you say 'Bread'?", options: ["Fromage", "Pain", "Viande", "Riz"], answer: "Pain" },
+              { type: "mc", prompt: "Translate: 'I eat'", options: ["Je bois", "Je mange", "Je cours", "Je dors"], answer: "Je mange" },
+              { type: "mc", prompt: "How do you say 'Milk'?", options: ["Lait", "Eau", "Thé", "Vin"], answer: "Lait" }
+            ]
+          },
+          {
+            id: 3,
+            title: "Phrases",
+            icon: "💬",
+            questions: [
+              { type: "mc", prompt: "How do you say 'How are you?'?", options: ["Comment ça va?", "Où es-tu?", "Qui es-tu?", "Quoi de neuf?"], answer: "Comment ça va?" },
+              { type: "mc", prompt: "What does 'Je m'appelle...' mean?", options: ["I live in...", "My name is...", "I like...", "I am from..."], answer: "My name is..." },
+              { type: "mc", prompt: "How do you say 'Nice to meet you'?", options: ["Enchanté", "De rien", "Pardon", "S'il vous plaît"], answer: "Enchanté" },
+              { type: "mc", prompt: "Translate: 'See you later'", options: ["À plus tard", "Bonjour", "Au revoir", "Salut"], answer: "À plus tard" },
+              { type: "mc", prompt: "How do you say 'I don't understand'?", options: ["Je ne comprends pas", "Je ne sais pas", "Je ne veux pas", "Je ne parle pas"], answer: "Je ne comprends pas" }
+            ]
+          }
+        ]
+      }
+    };
+
+    // ========== STATE ==========
+    let currentLanguage = null;
+    let currentLesson = null;
+    let currentQuestionIndex = 0;
+    let selectedAnswer = null;
+    let hearts = 5;
+    let xp = 0;
+    let streak = 0;
+    let completedLessons = {};
+
+    // Load saved progress
+    function loadProgress() {
+      const saved = localStorage.getItem('lingualearn');
+      if (saved) {
+        const data = JSON.parse(saved);
+        xp = data.xp || 0;
+        streak = data.streak || 0;
+        hearts = data.hearts || 5;
+        completedLessons = data.completedLessons || {};
+        updateStats();
+      }
+    }
+
+    function saveProgress() {
+      localStorage.setItem('lingualearn', JSON.stringify({
+        xp, streak, hearts, completedLessons
+      }));
+    }
+
+    function updateStats() {
+      document.getElementById('xp').textContent = xp;
+      document.getElementById('streak').textContent = streak;
+      document.getElementById('hearts').textContent = hearts;
+    }
+
+    // ========== SCREENS ==========
+    function showLanguageScreen() {
+      document.getElementById('language-screen').classList.remove('hidden');
+      document.getElementById('course-screen').classList.add('hidden');
+      document.getElementById('lesson-screen').classList.add('hidden');
+    }
+
+    function selectLanguage(lang) {
+      currentLanguage = lang;
+      document.getElementById('language-screen').classList.add('hidden');
+      document.getElementById('course-screen').classList.remove('hidden');
+      document.getElementById('course-title').textContent = courses[lang].flag + " " + courses[lang].name;
+      renderLessonPath();
+    }
+
+    function renderLessonPath() {
+      const path = document.getElementById('lesson-path');
+      path.innerHTML = '';
+      const lessons = courses[currentLanguage].lessons;
+      const completed = completedLessons[currentLanguage] || [];
+
+      lessons.forEach((lesson, index) => {
+        const isCompleted = completed.includes(lesson.id);
+        const isLocked = index > 0 && !completed.includes(lessons[index - 1].id);
+        
+        const node = document.createElement('div');
+        node.className = `relative flex justify-center`;
+        
+        node.innerHTML = `
+          <button 
+            onclick="${isLocked ? '' : `startLesson(${lesson.id})`}"
+            class="lesson-node w-20 h-20 rounded-full flex items-center justify-center text-3xl shadow-lg
+              ${isCompleted ? 'bg-yellow-400 border-4 border-yellow-500' : 
+                isLocked ? 'bg-gray-300 locked cursor-not-allowed' : 
+                'bg-green-500 hover:bg-green-600 border-4 border-green-600'} 
+              text-white relative z-10"
+            ${isLocked ? 'disabled' : ''}
+          >
+            ${isLocked ? '🔒' : isCompleted ? '⭐' : lesson.icon}
+          </button>
+          <div class="absolute -bottom-8 text-center w-full">
+            <div class="font-bold text-gray-700 text-sm">${lesson.title}</div>
+          </div>
+        `;
+        path.appendChild(node);
+      });
+
+      // Update progress
+      const total = lessons.length;
+      const done = completed.length;
+      const percent = Math.round((done / total) * 100);
+      document.getElementById('progress-bar').style.width = percent + '%';
+      document.getElementById('progress-text').textContent = percent + '%';
+    }
+
+    // ========== LESSON ==========
+    function startLesson(lessonId) {
+      if (hearts <= 0) {
+        alert("You're out of hearts! Come back later or practice more carefully.");
+        return;
+      }
+      
+      currentLesson = courses[currentLanguage].lessons.find(l => l.id === lessonId);
+      currentQuestionIndex = 0;
+      selectedAnswer = null;
+      
+      document.getElementById('course-screen').classList.add('hidden');
+      document.getElementById('lesson-screen').classList.remove('hidden');
+      document.getElementById('lesson-hearts').textContent = hearts;
+      
+      showQuestion();
+    }
+
+    function showQuestion() {
+      const q = currentLesson.questions[currentQuestionIndex];
+      const progress = ((currentQuestionIndex) / currentLesson.questions.length) * 100;
+      document.getElementById('lesson-progress').style.width = progress + '%';
+      
+      document.getElementById('question-area').innerHTML = `
+        <h3 class="text-xl font-bold text-gray-800 mb-4">${q.prompt}</h3>
+      `;
+      
+      const optionsArea = document.getElementById('options-area');
+      optionsArea.innerHTML = '';
+      
+      // Shuffle options
+      const shuffled = [...q.options].sort(() => Math.random() - 0.5);
+      
+      shuffled.forEach(opt => {
+        const btn = document.createElement('button');
+        btn.className = 'w-full bg-white border-2 border-gray-200 hover:border-green-400 rounded-2xl py-4 px-6 text-left font-bold text-gray-700 transition';
+        btn.textContent = opt;
+        btn.onclick = () => selectOption(btn, opt);
+        optionsArea.appendChild(btn);
+      });
+      
+      document.getElementById('check-btn').disabled = true;
+      selectedAnswer = null;
+    }
+
+    function selectOption(btn, answer) {
+      // Reset all
+      document.querySelectorAll('#options-area button').forEach(b => {
+        b.classList.remove('border-green-500', 'bg-green-50');
+        b.classList.add('border-gray-200');
+      });
+      
+      btn.classList.remove('border-gray-200');
+      btn.classList.add('border-green-500', 'bg-green-50');
+      selectedAnswer = answer;
+      document.getElementById('check-btn').disabled = false;
+    }
+
+    function checkAnswer() {
+      if (!selectedAnswer) return;
+      
+      const q = currentLesson.questions[currentQuestionIndex];
+      const isCorrect = selectedAnswer === q.answer;
+      
+      const modal = document.getElementById('result-modal');
+      const icon = document.getElementById('result-icon');
+      const title = document.getElementById('result-title');
+      const message = document.getElementById('result-message');
+      
+      if (isCorrect) {
+        icon.textContent = '🎉';
+        title.textContent = 'Correct!';
+        title.className = 'text-2xl font-extrabold mb-2 text-green-600';
+        message.textContent = '+10 XP';
+        xp += 10;
+      } else {
+        icon.textContent = '😢';
+        title.textContent = 'Incorrect';
+        title.className = 'text-2xl font-extrabold mb-2 text-red-500';
+        message.textContent = `Correct answer: ${q.answer}`;
+        hearts = Math.max(0, hearts - 1);
+        document.getElementById('lesson-hearts').textContent = hearts;
+      }
+      
+      updateStats();
+      saveProgress();
+      modal.classList.remove('hidden');
+    }
+
+    function nextQuestion() {
+      document.getElementById('result-modal').classList.add('hidden');
+      currentQuestionIndex++;
+      
+      if (currentQuestionIndex >= currentLesson.questions.length) {
+        // Lesson complete
+        finishLesson();
+      } else {
+        showQuestion();
+      }
+    }
+
+    function finishLesson() {
+      // Mark as completed
+      if (!completedLessons[currentLanguage]) {
+        completedLessons[currentLanguage] = [];
+      }
+      if (!completedLessons[currentLanguage].includes(currentLesson.id)) {
+        completedLessons[currentLanguage].push(currentLesson.id);
+        streak += 1;
+        xp += 20; // bonus
+      }
+      
+      updateStats();
+      saveProgress();
+      
+      alert(`🎉 Lesson complete!\n+20 XP bonus\nStreak: ${streak}`);
+      exitLesson();
+    }
+
+    function exitLesson() {
+      document.getElementById('lesson-screen').classList.add('hidden');
+      document.getElementById('course-screen').classList.remove('hidden');
+      renderLessonPath();
+    }
+
+    // Init
+    loadProgress();
+    updateStats();
+  </script>
+</body>
+</html>
